@@ -1,6 +1,6 @@
 # KatitikLumina: Meeting Minutes and Action Items
 
-**Developer:** Romoe Jr. Sillar (BSIT-3A) · **Users:** Secretary, Member
+**Developer:** Romoe Jr. Sillar (BSIT-3A) · **Users:** Secretary, Member  
 **Final pull request deadline:** Friday, December 4
 
 ---
@@ -23,7 +23,7 @@ To develop a minutes system where every agreed task becomes a tracked action ite
 - Key feature: open and overdue action items per person, carried over to the agenda of the next meeting
 - Search or filter on the main list, with pagination once records pass 20
 
-**Main CRUD resources (minimum):** Meetings, Attendees, Action items
+**Main CRUD resources (minimum):** Meetings, Attendees, Action items  
 **Key feature beyond CRUD:** Open and overdue action items per person, carried over to the agenda of the next meeting
 
 ## Who can do what
