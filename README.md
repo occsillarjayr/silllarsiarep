@@ -1,6 +1,6 @@
 ## My system: <KatitikLumina: Meeting Minutes and Action Items>
 
-**Developer:** <Sillar, Romeo L. Jr. > (<BSIT-3A>)
+**Developer:** Sillar, Romeo L. Jr.  (<BSIT-3A>)
 
 ### The problem in my own words
 2 to 4 sentences: who has the problem, what goes wrong today, and what your system will fix.
@@ -12,16 +12,16 @@ For me the problem that the people facing today is all about the time tracking i
 ### Roles
 | Role | What they can do |
 | --- | --- |
-| <Secretary> | create, update, delete, read |
-| <Member> | read,suggest |
+| Secretary | create, update, delete, read |
+| Member | read,suggest |
 
 ### Resources (my database tables)
 | Resource | Fields |
 | --- | --- |
-| <users> | user_id, username, password, role |
-| <meetings> | meeting_id, title, meeting_date, location, minutes  |
-| <attendees> | attendee_id,attendee_id, meeting_id, user_id |
-| <Action itemd> | action_id, meeting_id, owner_id, task_description, due_date, status |
+| users | user_id, username, password, role |
+| meetings | meeting_id, title, meeting_date, location, minutes  |
+| attendees | attendee_id,attendee_id, meeting_id, user_id |
+| Action itemd | action_id, meeting_id, owner_id, task_description, due_date, status |
 
 ### Key feature
 
