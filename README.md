@@ -20,8 +20,8 @@ For me the problem that the people facing today is all about the time tracking i
 | --- | --- |
 | users | user_id, username, password, role |
 | meetings | meeting_id, title, meeting_date, location, minutes  |
-| attendees | attendee_id,attendee_id, meeting_id, user_id |
-| Action itemd | action_id, meeting_id, owner_id, task_description, due_date, status |
+| attendees | attendee_id, meeting_id, user_id |
+| Action items | action_id, meeting_id, owner_id, task_description, due_date, status |
 
 ### Key feature
 
