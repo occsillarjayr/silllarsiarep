@@ -336,4 +336,64 @@ if ($_SERVER["REQUEST_METHOD"] === "PUT") {
 
     exit;
 }
+
+if ($_SERVER["REQUEST_METHOD"] === "DELETE") {
+
+    requireSecretary();
+
+    $data = json_decode(file_get_contents("php://input"), true);
+
+    $action_id = filter_var(
+        $data["action_id"] ?? "",
+        FILTER_VALIDATE_INT,
+        ["options" => ["min_range" => 1]]
+    );
+
+    if ($action_id === false) {
+        http_response_code(400);
+
+        echo json_encode([
+            "success" => false,
+            "message" => "Valid action item ID is required."
+        ]);
+
+        exit;
+    }
+
+    $checkAction = $pdo->prepare(
+        "SELECT action_id FROM action_items
+         WHERE action_id = :action_id"
+    );
+
+    $checkAction->execute([
+        "action_id" => $action_id
+    ]);
+
+    if (!$checkAction->fetch()) {
+        http_response_code(404);
+
+        echo json_encode([
+            "success" => false,
+            "message" => "Action item not found."
+        ]);
+
+        exit;
+    }
+
+    $sql = "DELETE FROM action_items
+            WHERE action_id = :action_id";
+
+    $stmt = $pdo->prepare($sql);
+
+    $stmt->execute([
+        "action_id" => $action_id
+    ]);
+
+    echo json_encode([
+        "success" => true,
+        "message" => "Action item deleted successfully!"
+    ]);
+
+    exit;
+}
 ?>
