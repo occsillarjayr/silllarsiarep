@@ -1,474 +1,99 @@
-
 import { useEffect, useState } from 'react';
 
-function Meetings() {
+// MEETINGS: Members can only view meetings linked to their own attendance.
+// Secretaries can also create, edit, and delete meeting records.
+function Meetings({ role }) {
+  const isSecretary = role === 'secretary';
   const [meetings, setMeetings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
-  const [formMessage, setFormMessage] = useState('');
-
-  // ==========================================
-  // CREATE MEETING FORM
-  // Stores information for a new meeting
-  // ==========================================
-  const [formData, setFormData] = useState({
-    title: '',
-    meeting_date: '',
-    location: '',
-    minutes: '',
-  });
-
-  // ==========================================
-  // EDIT MEETING STATES
-  // Stores the ID and information being edited
-  // ==========================================
   const [editingId, setEditingId] = useState(null);
+  const emptyForm = { title: '', meeting_date: '', location: '', minutes: '' };
+  const [form, setForm] = useState(emptyForm);
 
-  const [editData, setEditData] = useState({
-    title: '',
-    meeting_date: '',
-    location: '',
-    minutes: '',
-  });
-
-  // ==========================================
-  // FETCH MEETINGS
-  // Gets meeting records from the PHP API
-  // ==========================================
-  async function fetchMeetings() {
+  // READ: Load meetings from the PHP API. The API filters member records by session user ID.
+  async function loadMeetings() {
+    setLoading(true);
     try {
-      const response = await fetch(
-        'http://localhost/it304-3a-sillar-romoe-jr/api/meetings.php',
-        {
-          method: 'GET',
-          credentials: 'include',
-        }
-      );
-
+      const response = await fetch('/api/meetings.php', { credentials: 'include' });
       const data = await response.json();
-
-      if (data.success) {
-        setMeetings(
-          [...data.meetings].sort(
-            (a, b) =>
-              new Date(b.meeting_date) - new Date(a.meeting_date)
-          )
-        );
-      } else {
-        setMessage(data.message || 'Unable to load meetings.');
-      }
-    } catch (error) {
-      setMessage('Unable to connect to the server.');
-    } finally {
-      setLoading(false);
-    }
+      if (!response.ok || !data.success) throw new Error(data.message || 'Unable to load meetings.');
+      setMeetings(data.meetings || []);
+      setMessage('');
+    } catch (error) { setMessage(error.message); }
+    finally { setLoading(false); }
   }
 
-  // ==========================================
-  // HANDLE CREATE FORM CHANGES
-  // Updates the values entered in the create form
-  // ==========================================
-  function handleChange(event) {
-    const { name, value } = event.target;
+  useEffect(() => { loadMeetings(); }, []);
 
-    setFormData({
-      ...formData,
-      [name]: value,
-    });
-  }
+  function updateField(event) { setForm({ ...form, [event.target.name]: event.target.value }); }
 
-  // ==========================================
-  // CREATE NEW MEETING
-  // Sends new meeting information to the PHP API
-  // ==========================================
-  async function handleSubmit(event) {
+  // CREATE OR UPDATE: Only the secretary sees this form; PHP also checks the role.
+  async function saveMeeting(event) {
     event.preventDefault();
-    setFormMessage('');
-
+    const method = editingId ? 'PUT' : 'POST';
+    const body = { ...form, meeting_id: editingId, meeting_date: form.meeting_date.replace('T', ' ') + ':00' };
     try {
-      const response = await fetch(
-        'http://localhost/it304-3a-sillar-romoe-jr/api/meetings.php',
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            title: formData.title,
-            meeting_date:
-              formData.meeting_date.replace('T', ' ') + ':00',
-            location: formData.location,
-            minutes: formData.minutes,
-          }),
-        }
-      );
-
+      const response = await fetch('/api/meetings.php', { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const data = await response.json();
-
-      if (data.success) {
-        setFormMessage(data.message);
-
-        setFormData({
-          title: '',
-          meeting_date: '',
-          location: '',
-          minutes: '',
-        });
-
-        await fetchMeetings();
-      } else {
-        setFormMessage(data.message || 'Unable to create meeting.');
-      }
-    } catch (error) {
-      setFormMessage('Unable to connect to the server.');
-    }
+      if (!response.ok || !data.success) throw new Error(data.message || 'Unable to save meeting.');
+      setMessage(data.message);
+      setForm(emptyForm);
+      setEditingId(null);
+      await loadMeetings();
+    } catch (error) { setMessage(error.message); }
   }
 
-  // ==========================================
-  // OPEN EDIT MEETING FORM
-  // Gets the selected meeting's information
-  // ==========================================
-  function handleEdit(meeting) {
+  // EDIT: Put the selected meeting details into the form.
+  function editMeeting(meeting) {
     setEditingId(meeting.meeting_id);
-
-    setEditData({
-      title: meeting.title,
-      meeting_date: meeting.meeting_date
-        ? meeting.meeting_date.replace(' ', 'T').slice(0, 16)
-        : '',
-      location: meeting.location,
-      minutes: meeting.minutes || '',
-    });
+    setForm({ title: meeting.title, meeting_date: meeting.meeting_date.replace(' ', 'T').slice(0, 16), location: meeting.location, minutes: meeting.minutes || '' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  // ==========================================
-  // HANDLE EDIT FORM CHANGES
-  // Updates the values in the edit form
-  // ==========================================
-  function handleEditChange(event) {
-    const { name, value } = event.target;
-
-    setEditData({
-      ...editData,
-      [name]: value,
-    });
-  }
-
-  // ==========================================
-  // UPDATE MEETING
-  // Sends the edited information to the PHP API
-  // ==========================================
-  async function handleUpdate(event) {
-    event.preventDefault();
-
+  // DELETE: Ask for confirmation before removing a meeting.
+  async function deleteMeeting(id) {
+    if (!window.confirm('Are you sure you want to delete this meeting?')) return;
     try {
-      const response = await fetch(
-        'http://localhost/it304-3a-sillar-romoe-jr/api/meetings.php',
-        {
-          method: 'PUT',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            meeting_id: editingId,
-            title: editData.title,
-            meeting_date:
-              editData.meeting_date.replace('T', ' ') + ':00',
-            location: editData.location,
-            minutes: editData.minutes,
-          }),
-        }
-      );
-
+      const response = await fetch('/api/meetings.php', { method: 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meeting_id: id }) });
       const data = await response.json();
-
-      if (data.success) {
-        setFormMessage(data.message || 'Meeting updated successfully!');
-        setEditingId(null);
-        await fetchMeetings();
-      } else {
-        alert(data.message || 'Unable to update meeting.');
-      }
-    } catch (error) {
-      alert('Unable to connect to the server.');
-    }
+      if (!response.ok || !data.success) throw new Error(data.message || 'Unable to delete meeting.');
+      setMessage(data.message);
+      await loadMeetings();
+    } catch (error) { setMessage(error.message); }
   }
 
-  // ==========================================
-  // CANCEL EDITING
-  // Closes the edit form without saving changes
-  // ==========================================
-  function handleCancelEdit() {
-    setEditingId(null);
-  }
+  return <section>
+    <h2 className="fw-bold mb-2">{isSecretary ? 'Meetings' : 'My Meetings & Schedules'}</h2>
+    <p className="text-muted mb-4">{isSecretary ? 'Manage meeting schedules and minutes.' : 'These are the meetings you are listed as having attended.'}</p>
+    {message && <div className="alert alert-info">{message}</div>}
 
-  // ==========================================
-// DELETE MEETING
-// Removes a meeting from the database
-// ==========================================
-async function handleDelete(meetingId) {
-  const confirmDelete = window.confirm(
-    'Are you sure you want to delete this meeting?'
-  );
-
-  if (!confirmDelete) {
-    return;
-  }
-
-  try {
-    const response = await fetch(
-      'http://localhost/it304-3a-sillar-romoe-jr/api/meetings.php',
-      {
-        method: 'DELETE',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          meeting_id: meetingId,
-        }),
-      }
-    );
-
-    const data = await response.json();
-
-    if (data.success) {
-      setFormMessage(data.message || 'Meeting deleted successfully!');
-      await fetchMeetings();
-    } else {
-      alert(data.message || 'Unable to delete meeting.');
-    }
-  } catch (error) {
-    alert('Unable to connect to the server.');
-  }
-}
-
-  // ==========================================
-  // LOAD MEETINGS WHEN THE PAGE OPENS
-  // ==========================================
-  useEffect(() => {
-    fetchMeetings();
-  }, []);
-
-  if (loading) {
-    return <p className="text-center mt-5">Loading meetings...</p>;
-  }
-
-  return (
-    <div className="container py-4">
-      <h2 className="fw-bold mb-2">Meetings</h2>
-
-      <p className="text-muted mb-4">
-        View meeting schedules and minutes.
-      </p>
-
-      {/* ==========================================
-          CREATE NEW MEETING FORM
-          ========================================== */}
-      <div className="card border-0 shadow-sm mb-4">
-        <div className="card-body p-4">
-          <h5 className="fw-bold mb-3">Create New Meeting</h5>
-
-          <form onSubmit={handleSubmit}>
-            <div className="mb-3">
-              <label className="form-label">Meeting Title</label>
-              <input
-                type="text"
-                className="form-control"
-                name="title"
-                value={formData.title}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="mb-3">
-              <label className="form-label">Meeting Date and Time</label>
-              <input
-                type="datetime-local"
-                className="form-control"
-                name="meeting_date"
-                value={formData.meeting_date}
-                onChange={handleChange}
-                required
-                step="60"
-              />
-            </div>
-
-            <div className="mb-3">
-              <label className="form-label">Location</label>
-              <input
-                type="text"
-                className="form-control"
-                name="location"
-                value={formData.location}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="mb-3">
-              <label className="form-label">Meeting Minutes</label>
-              <textarea
-                className="form-control"
-                name="minutes"
-                rows="3"
-                value={formData.minutes}
-                onChange={handleChange}
-              />
-            </div>
-
-            <button type="submit" className="btn btn-primary">
-              Create Meeting
-            </button>
-          </form>
-
-          {formMessage && (
-            <div className="alert alert-info mt-3 mb-0">
-              {formMessage}
-            </div>
-          )}
+    {isSecretary && <div className="card border-0 shadow-sm mb-4"><div className="card-body p-4">
+      <h5 className="fw-bold mb-3">{editingId ? 'Edit Meeting' : 'Create New Meeting'}</h5>
+      <form onSubmit={saveMeeting}>
+        <div className="row g-3">
+          <div className="col-md-6"><label className="form-label">Meeting Title</label><input className="form-control" name="title" value={form.title} onChange={updateField} required /></div>
+          <div className="col-md-6"><label className="form-label">Date and Time</label><input type="datetime-local" className="form-control" name="meeting_date" value={form.meeting_date} onChange={updateField} required /></div>
+          <div className="col-md-6"><label className="form-label">Location</label><input className="form-control" name="location" value={form.location} onChange={updateField} required /></div>
+          <div className="col-md-6"><label className="form-label">Meeting Minutes</label><textarea className="form-control" name="minutes" rows="2" value={form.minutes} onChange={updateField} /></div>
+          <div className="col-12 d-flex flex-wrap gap-2">
+            <button className="btn btn-primary" type="submit">{editingId ? 'Save Changes' : 'Create Meeting'}</button>
+            {editingId && <button type="button" className="btn btn-outline-secondary" onClick={() => { setEditingId(null); setForm(emptyForm); }}>Cancel</button>}
+          </div>
         </div>
-      </div>
+      </form>
+    </div></div>}
 
-      {message && (
-        <div className="alert alert-danger">{message}</div>
-      )}
-
-      {/* ==========================================
-          MEETING CARDS
-          Displays meetings in descending date order
-          ========================================== */}
-      {meetings.length === 0 && !message ? (
-        <div className="alert alert-info">No meetings found.</div>
-      ) : (
-        <div className="row g-4">
-          {meetings.map((meeting) => (
-            <div className="col-md-6 col-lg-4" key={meeting.meeting_id}>
-              <div className="card shadow-sm border-0 h-100">
-                <div className="card-body p-4 d-flex flex-column">
-
-                  {editingId === meeting.meeting_id ? (
-                    <>
-                      <h5 className="fw-bold mb-3">Edit Meeting</h5>
-
-                      <form onSubmit={handleUpdate}>
-                        <div className="mb-3">
-                          <label className="form-label">Meeting Title</label>
-                          <input
-                            type="text"
-                            className="form-control"
-                            name="title"
-                            value={editData.title}
-                            onChange={handleEditChange}
-                            required
-                          />
-                        </div>
-
-                        <div className="mb-3">
-                          <label className="form-label">
-                            Meeting Date and Time
-                          </label>
-                          <input
-                            type="datetime-local"
-                            className="form-control"
-                            name="meeting_date"
-                            value={editData.meeting_date}
-                            onChange={handleEditChange}
-                            required
-                            step="60"
-                          />
-                        </div>
-
-                        <div className="mb-3">
-                          <label className="form-label">Location</label>
-                          <input
-                            type="text"
-                            className="form-control"
-                            name="location"
-                            value={editData.location}
-                            onChange={handleEditChange}
-                            required
-                          />
-                        </div>
-
-                        <div className="mb-3">
-                          <label className="form-label">
-                            Meeting Minutes
-                          </label>
-                          <textarea
-                            className="form-control"
-                            name="minutes"
-                            rows="3"
-                            value={editData.minutes}
-                            onChange={handleEditChange}
-                          />
-                        </div>
-
-                        <div className="d-flex gap-2">
-                          <button
-                            type="submit"
-                            className="btn btn-primary"
-                          >
-                            Save Changes
-                          </button>
-
-                          <button
-                            type="button"
-                            className="btn btn-outline-secondary"
-                            onClick={handleCancelEdit}
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </form>
-                    </>
-                  ) : (
-                    <>
-                      <h5 className="fw-bold">{meeting.title}</h5>
-
-                      <p className="text-muted mb-2">
-                        Date: {meeting.meeting_date}
-                      </p>
-
-                      <p className="mb-2">
-                        Location: {meeting.location}
-                      </p>
-
-                      <p className="mb-3">
-                        Minutes: {meeting.minutes || 'No minutes available.'}
-                      </p>
-
-                      <div className="mt-auto pt-3 d-flex gap-2">
-                      <button
-                        type="button"
-                        className="btn btn-outline-primary"
-                        onClick={() => handleEdit(meeting)}
-                      >
-                        Edit
-                      </button>
-
-                      <button
-                        type="button"
-                        className="btn btn-outline-danger"
-                        onClick={() => handleDelete(meeting.meeting_id)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                    </>
-                  )}
-
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+    {loading ? <p className="text-center py-4">Loading meetings...</p> : meetings.length === 0 ? <div className="alert alert-secondary">No meetings found.</div> :
+      <div className="row g-3">{meetings.map((meeting) => <div className="col-lg-6" key={meeting.meeting_id}><div className="card border-0 shadow-sm h-100"><div className="card-body p-4 d-flex flex-column">
+        <h5 className="fw-bold">{meeting.title}</h5>
+        <p className="text-muted mb-2">{new Date(meeting.meeting_date.replace(' ', 'T')).toLocaleString()}</p>
+        <p className="mb-2"><strong>Location:</strong> {meeting.location}</p>
+        <p className="mb-3"><strong>Minutes:</strong> {meeting.minutes || 'No minutes available.'}</p>
+        {!isSecretary && <p className="mb-3"><strong>Attendance:</strong> <span className={`badge ${Number(meeting.attended) === 1 ? 'bg-success' : 'bg-secondary'}`}>{Number(meeting.attended) === 1 ? 'Attended' : 'Scheduled'}</span></p>}
+        {isSecretary && <div className="mt-auto d-flex flex-wrap gap-2"><button className="btn btn-outline-primary" onClick={() => editMeeting(meeting)}>Edit</button><button className="btn btn-outline-danger" onClick={() => deleteMeeting(meeting.meeting_id)}>Delete</button></div>}
+      </div></div></div>)}</div>}
+  </section>;
 }
 
 export default Meetings;

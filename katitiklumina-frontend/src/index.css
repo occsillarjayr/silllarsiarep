@@ -109,3 +109,20 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* Shared layout helpers: keep action buttons aligned across cards and screens. */
+.login-card { max-width: 450px; width: 100%; }
+.card .btn { min-height: 40px; }
+.card-body > .d-flex { align-items: center; }
+@media (max-width: 576px) {
+  .navbar .navbar-brand { font-size: 1rem; }
+  .navbar .small { font-size: .75rem !important; }
+}
+
+/* Keep the session label and Logout control aligned at the upper-right. */
+.session-indicator { white-space: nowrap; }
+.navbar .btn { min-width: 82px; }
+@media (max-width: 480px) {
+  .session-indicator { font-size: .72rem !important; }
+  .navbar { gap: .5rem; }
+}

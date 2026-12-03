@@ -2,11 +2,26 @@
 import { useEffect, useState } from 'react';
 
 function Attendees() {
+  // ==========================================
+  // ATTENDEES STATES
+  // Stores the selected meeting and attendee records
+  // ==========================================
   const [meetingId, setMeetingId] = useState('1');
   const [attendees, setAttendees] = useState([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
+  // ==========================================
+  // ADD ATTENDEE FORM STATES
+  // Stores the user ID entered in the form
+  // ==========================================
+  const [userId, setUserId] = useState('');
+  const [formMessage, setFormMessage] = useState('');
+
+  // ==========================================
+  // FETCH ATTENDEES
+  // Gets attendees from the selected meeting
+  // ==========================================
   async function fetchAttendees() {
     setLoading(true);
     setMessage('');
@@ -14,7 +29,7 @@ function Attendees() {
 
     try {
       const response = await fetch(
-        `http://localhost/it304-3a-sillar-romoe-jr/api/attendees.php?meeting_id=${meetingId}`,
+        `/api/attendees.php?meeting_id=${meetingId}`,
         {
           method: 'GET',
           credentials: 'include',
@@ -35,17 +50,111 @@ function Attendees() {
     }
   }
 
+  // ==========================================
+  // ADD ATTENDEE
+  // Adds a user to the selected meeting
+  // ==========================================
+  async function handleAddAttendee(event) {
+    event.preventDefault();
+    setFormMessage('');
+
+    try {
+      const response = await fetch(
+        '/api/attendees.php',
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            meeting_id: meetingId,
+            user_id: userId,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (data.success) {
+        setFormMessage(data.message || 'Attendee added successfully!');
+        setUserId('');
+        await fetchAttendees();
+      } else {
+        setFormMessage(data.message || 'Unable to add attendee.');
+      }
+    } catch (error) {
+      setFormMessage('Unable to connect to the server.');
+    }
+  }
+
+
+  // ==========================================
+  // REMOVE ATTENDEE
+  // Removes a user from the selected meeting
+  // ==========================================
+  async function handleRemoveAttendee(attendeeId) {
+    const confirmRemove = window.confirm(
+      'Are you sure you want to remove this attendee?'
+    );
+
+    if (!confirmRemove) {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        '/api/attendees.php',
+        {
+          method: 'DELETE',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            attendee_id: attendeeId,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (data.success) {
+        setFormMessage(data.message || 'Attendee removed successfully!');
+        await fetchAttendees();
+      } else {
+        setFormMessage(data.message || 'Unable to remove attendee.');
+      }
+    } catch (error) {
+      setFormMessage('Unable to connect to the server.');
+    }
+  }
+
+
+  // ==========================================
+  // LOAD ATTENDEES WHEN THE PAGE OPENS
+  // Automatically fetches the default meeting
+  // ==========================================
   useEffect(() => {
     fetchAttendees();
   }, []);
 
+  // ==========================================
+  // ATTENDEES PAGE DESIGN
+  // Displays the search form, add form, and table
+  // ==========================================
   return (
     <div className="container py-4">
       <h2 className="fw-bold mb-2">Attendees</h2>
+
       <p className="text-muted mb-4">
         View the attendees of a selected meeting.
       </p>
 
+      {/* ==========================================
+          SEARCH MEETING
+          Selects which meeting's attendees to display
+          ========================================== */}
       <div className="card border-0 shadow-sm mb-4">
         <div className="card-body">
           <label className="form-label fw-semibold">
@@ -72,14 +181,67 @@ function Attendees() {
         </div>
       </div>
 
+      {/* ==========================================
+          ADD ATTENDEE FORM
+          Adds a user to the selected meeting
+          ========================================== */}
+      <div className="card border-0 shadow-sm mb-4">
+        <div className="card-body p-4">
+          <h5 className="fw-bold mb-3">Add Attendee</h5>
+
+          <form onSubmit={handleAddAttendee}>
+            <div className="mb-3">
+              <label className="form-label">User ID</label>
+
+              <input
+                type="number"
+                className="form-control"
+                min="1"
+                value={userId}
+                onChange={(event) => setUserId(event.target.value)}
+                placeholder="Enter user ID"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={!meetingId || !userId || loading}
+            >
+              Add Attendee
+            </button>
+          </form>
+
+          {/* ADD ATTENDEE SUCCESS OR ERROR MESSAGE */}
+          {formMessage && (
+            <div className="alert alert-info mt-3 mb-0">
+              {formMessage}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ==========================================
+          LOADING MESSAGE
+          Appears while attendees are being fetched
+          ========================================== */}
       {loading && (
         <p className="text-center">Loading attendees...</p>
       )}
 
+      {/* ==========================================
+          ERROR MESSAGE
+          Displays errors when fetching attendees
+          ========================================== */}
       {message && (
         <div className="alert alert-danger">{message}</div>
       )}
 
+      {/* ==========================================
+          ATTENDEES TABLE
+          Displays the attendees of the selected meeting
+          ========================================== */}
       {!loading && !message && (
         <div className="card border-0 shadow-sm">
           <div className="card-body">
@@ -99,6 +261,7 @@ function Attendees() {
                       <th>Attendee ID</th>
                       <th>Username</th>
                       <th>Role</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
 
@@ -112,6 +275,15 @@ function Attendees() {
                             {attendee.role}
                           </span>
                         </td>
+                        <td>
+                        <button
+                          type="button"
+                          className="btn btn-outline-danger btn-sm"
+                          onClick={() => handleRemoveAttendee(attendee.attendee_id)}
+                        >
+                          Remove
+                        </button>
+                      </td>
                       </tr>
                     ))}
                   </tbody>

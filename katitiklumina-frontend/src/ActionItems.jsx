@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react';
 
-function ActionItems() {
+function ActionItems({ role }) {  const isSecretary = role === 'secretary';
   const [actionItems, setActionItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
@@ -26,7 +26,7 @@ function ActionItems() {
   async function fetchActionItems() {
     try {
       const response = await fetch(
-        'http://localhost/it304-3a-sillar-romoe-jr/api/action_items.php',
+        '/api/action_items.php',
         {
           method: 'GET',
           credentials: 'include',
@@ -73,7 +73,7 @@ async function handleDelete(actionId) {
 
   try {
     const response = await fetch(
-      'http://localhost/it304-3a-sillar-romoe-jr/api/action_items.php',
+      '/api/action_items.php',
       {
         method: 'DELETE',
         credentials: 'include',
@@ -137,7 +137,7 @@ async function handleDelete(actionId) {
 
     try {
       const response = await fetch(
-        'http://localhost/it304-3a-sillar-romoe-jr/api/action_items.php',
+        '/api/action_items.php',
         {
           method: 'PUT',
           credentials: 'include',
@@ -176,7 +176,7 @@ async function handleDelete(actionId) {
 
     try {
       const response = await fetch(
-        'http://localhost/it304-3a-sillar-romoe-jr/api/action_items.php',
+        '/api/action_items.php',
         {
           method: 'POST',
           credentials: 'include',
@@ -222,10 +222,10 @@ async function handleDelete(actionId) {
       <h2 className="fw-bold mb-2">Action Items</h2>
 
       <p className="text-muted mb-4">
-        View and track assigned tasks.
+        {isSecretary ? 'View and manage tasks assigned during meetings.' : 'View-only list of action items assigned to your account.'}
       </p>
 
-      <div className="card border-0 shadow-sm mb-4">
+      {isSecretary && <div className="card border-0 shadow-sm mb-4">
        <div className="card-body p-4 d-flex flex-column h-100">
           <h5 className="fw-bold mb-3">Create New Action Item</h5>
 
@@ -291,7 +291,7 @@ async function handleDelete(actionId) {
             </div>
           )}
         </div>
-      </div>
+      </div>}
 
       {message && (
         <div className="alert alert-danger">{message}</div>
@@ -328,7 +328,7 @@ async function handleDelete(actionId) {
   {item.display_status || item.status}
 </span>
 
-<div className="mt-auto pt-4 d-flex align-items-center gap-2">
+{isSecretary && <div className="mt-auto pt-4 d-flex align-items-center gap-2">
   <button
     type="button"
     className="btn btn-outline-success btn-sm text-dark"
@@ -344,9 +344,9 @@ async function handleDelete(actionId) {
   >
     Delete
   </button>
-</div>
+</div>}
 
-{editingId === item.action_id && (
+{isSecretary && editingId === item.action_id && (
   <form onSubmit={handleUpdate} className="mt-3 border-top pt-3">
     <h6 className="fw-bold mb-3">Edit Action Item</h6>
 
