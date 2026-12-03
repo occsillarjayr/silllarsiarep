@@ -1,12 +1,23 @@
+
 <?php
 
+header("Access-Control-Allow-Origin: http://localhost:5173");
+header("Access-Control-Allow-Credentials: true");
+header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type");
 header("Content-Type: application/json");
+
+if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
+    http_response_code(200);
+    exit;
+}
 
 require_once "db.php";
 require_once "_auth_check.php";
 
 requireLogin();
 
+// GET: Display action items
 if ($_SERVER["REQUEST_METHOD"] === "GET") {
 
     if ($_SESSION["role"] === "secretary") {
@@ -31,7 +42,7 @@ if ($_SERVER["REQUEST_METHOD"] === "GET") {
                 ON action_items.meeting_id = meetings.meeting_id
                 INNER JOIN users
                 ON action_items.owner_id = users.user_id
-                ORDER BY action_items.due_date ASC";
+                ORDER BY action_items.due_date DESC";
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute();
@@ -78,6 +89,7 @@ if ($_SERVER["REQUEST_METHOD"] === "GET") {
     exit;
 }
 
+// POST: Create a new action item
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     requireSecretary();
@@ -191,6 +203,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     exit;
 }
 
+// PUT: Update an existing action item
 if ($_SERVER["REQUEST_METHOD"] === "PUT") {
 
     requireSecretary();
@@ -337,6 +350,7 @@ if ($_SERVER["REQUEST_METHOD"] === "PUT") {
     exit;
 }
 
+// DELETE: Remove an action item
 if ($_SERVER["REQUEST_METHOD"] === "DELETE") {
 
     requireSecretary();
@@ -396,4 +410,5 @@ if ($_SERVER["REQUEST_METHOD"] === "DELETE") {
 
     exit;
 }
+
 ?>
