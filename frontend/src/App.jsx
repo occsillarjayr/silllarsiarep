@@ -1,84 +1,115 @@
-import { useEffect, useState } from 'react'
-import { api } from './api.js'
+import { useState } from 'react';
+import Dashboard from './Dashboard.jsx';
 
-// Example feature: Notes (Create, Read, Update, Delete).
-// Replace this with your own system, but keep the pattern:
-// React component -> api.js -> /api/<file>.php -> MySQL
+// LOGIN: Connects the user to the PHP session and checks the account role.
+function App() {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState(null);
+  const [loggingOut, setLoggingOut] = useState(false);
 
-const isStaging = window.location.hostname.includes('-dev.')
-
-export default function App() {
-  const [notes, setNotes] = useState([])
-  const [title, setTitle] = useState('')
-  const [editing, setEditing] = useState(null)   // { id, title }
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
-
-  async function load() {
+  async function handleLogin(event) {
+    event.preventDefault();
+    setMessage('');
+    setLoading(true);
     try {
-      setError('')
-      setNotes(await api.get('notes.php'))
-    } catch (e) {
-      setError(e.message)
+      const response = await fetch('/api/_auth.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || 'Login failed.');
+      setUser(data.user);
+      setPassword('');
+    } catch (error) {
+      setMessage(error.message || 'Unable to connect to the server. Check XAMPP.');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   }
-  useEffect(() => { load() }, [])
 
-  async function add(e) {
-    e.preventDefault()
-    if (!title.trim()) return
-    try { await api.post('notes.php', { title }); setTitle(''); load() }
-    catch (e) { setError(e.message) }
+  // Logout clears the PHP session, then returns the user to the login screen.
+  async function handleLogout() {
+    // LOGOUT: End the PHP session and always return the browser to the login screen.
+    setLoggingOut(true);
+    try {
+      const response = await fetch('/api/logout.php', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        throw new Error('The server could not confirm logout.');
+      }
+    } catch (error) {
+      // Clear the local session view even if the network request fails.
+      console.error('Logout request failed:', error);
+    } finally {
+      setUser(null);
+      setUsername('');
+      setPassword('');
+      setMessage('You have been logged out.');
+      setLoggingOut(false);
+    }
   }
-  async function save(e) {
-    e.preventDefault()
-    try { await api.put(`notes.php?id=${editing.id}`, { title: editing.title }); setEditing(null); load() }
-    catch (e) { setError(e.message) }
-  }
-  async function remove(id) {
-    if (!confirm('Delete this note?')) return
-    try { await api.del(`notes.php?id=${id}`); load() }
-    catch (e) { setError(e.message) }
-  }
+
+  if (user) return <Dashboard user={user} onLogout={handleLogout} loggingOut={loggingOut} />;
 
   return (
-    <main className="wrap">
-      {isStaging && <div className="staging">STAGING: this is your dev branch, not the released version</div>}
-      <h1>IT304 Project Template</h1>
-      <p className="muted">React frontend → PHP API → MySQL. Replace this page with your own system.</p>
+    <div className="min-vh-100 d-flex align-items-center justify-content-center bg-light p-3">
+      <div className="card shadow border-0 rounded-4 p-4 login-card">
+        <div className="card-body">
+          <div className="text-center mb-4">
+            <h2 className="fw-bold text-primary">KatikitLumina</h2>
+            <p className="text-muted">Meeting Minutes and Action Items</p>
+          </div>
+          <h4 className="fw-semibold mb-2">Welcome Back!</h4>
+          <p className="text-muted mb-4">Sign in to access your account.</p>
+          <form onSubmit={handleLogin}>
+            <div className="mb-3">
+              <label className="form-label">Username</label>
+              <input className="form-control form-control-lg" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Enter your username" required />
+            </div>
+            <div className="mb-4">
+              <label className="form-label">Password</label>
+              <input type="password" className="form-control form-control-lg" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" required />
+            </div>
+            <button className="btn btn-primary btn-lg w-100" disabled={loading}>{loading ? 'Logging in...' : 'Login'}</button>
+          </form>
+          <div className="mb-3">
+              <span className="badge bg-primary mb-2">
+                Secretary Account
+              </span>
+              <p className="small mb-1">
+                Username: <strong>sec_ana</strong>
+              </p>
+              <p className="small mb-0">
+                Password: <strong>1234</strong>
+              </p>
+            </div>
 
-      <form onSubmit={add} className="row">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New note…" maxLength={200} />
-        <button>Add</button>
-      </form>
+            <hr />
 
-      {error && <p className="error">⚠ {error}</p>}
-      {loading ? <p className="muted">Loading…</p> : (
-        <ul className="list">
-          {notes.map((n) => (
-            <li key={n.id}>
-              {editing?.id === n.id ? (
-                <form onSubmit={save} className="row">
-                  <input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} autoFocus />
-                  <button>Save</button>
-                  <button type="button" className="ghost" onClick={() => setEditing(null)}>Cancel</button>
-                </form>
-              ) : (
-                <>
-                  <span>{n.title}</span>
-                  <span className="actions">
-                    <button className="ghost" onClick={() => setEditing({ id: n.id, title: n.title })}>Edit</button>
-                    <button className="ghost danger" onClick={() => remove(n.id)}>Delete</button>
-                  </span>
-                </>
-              )}
-            </li>
-          ))}
-          {notes.length === 0 && <li className="muted">No notes yet.</li>}
-        </ul>
-      )}
-    </main>
-  )
+            <div>
+              <span className="badge bg-success mb-2">
+                Member Account
+              </span>
+              <p className="small mb-1">
+                Username: <strong>mem_ben</strong>
+              </p>
+              <p className="small mb-0">
+                Password: <strong>1234</strong>
+              </p>
+            </div>
+          {message && <div className="alert alert-info mt-3 mb-0">{message}</div>}
+          <p className="text-center text-muted small mt-4 mb-0">KatikitLumina © 202634</p>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+export default App;
