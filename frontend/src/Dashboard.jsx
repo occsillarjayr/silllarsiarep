@@ -15,7 +15,7 @@ function Dashboard({ user, onLogout, loggingOut = false }) {
     <div className="min-vh-100 bg-light">
       {/* TOP NAVIGATION: User information and logout stay visible on every page. */}
       <nav className="navbar navbar-expand-lg navbar-dark bg-primary px-3 px-md-4">
-        <span className="navbar-brand fw-bold">KatikitLumina</span>
+        <span className="navbar-brand fw-bold">KatiktikLumina</span>
         <div className="ms-auto d-flex align-items-center gap-3">
           <span className="text-white small session-indicator">
             Logged in: <strong>{user?.username}</strong> · {user?.role}

@@ -105,7 +105,7 @@ function App() {
               </p>
             </div>
           {message && <div className="alert alert-info mt-3 mb-0">{message}</div>}
-          <p className="text-center text-muted small mt-4 mb-0">KatikitLumina © 202634</p>
+          <p className="text-center text-muted small mt-4 mb-0">KatikitLumina © 2026</p>
         </div>
       </div>
     </div>
