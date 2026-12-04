@@ -1,5 +1,8 @@
 <?php
 
+// MEETINGS API: Provides meeting CRUD while restricting write operations to secretaries.
+
+
 header("Access-Control-Allow-Origin: http://localhost:5173");
 header("Access-Control-Allow-Credentials: true");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
@@ -27,15 +30,17 @@ if ($_SERVER["REQUEST_METHOD"] === "GET") {
 
     } else {
 
-        $sql = "SELECT meetings.*
+        // MEMBERS: Show the meeting schedule list as read-only.
+        // The attendance flag identifies meetings this member attended.
+        $sql = "SELECT meetings.*,
+                    CASE WHEN attendees.attendee_id IS NULL THEN 0 ELSE 1 END AS attended
                 FROM meetings
-                INNER JOIN attendees
-                ON meetings.meeting_id = attendees.meeting_id
-                WHERE attendees.user_id = :user_id
+                LEFT JOIN attendees
+                    ON meetings.meeting_id = attendees.meeting_id
+                    AND attendees.user_id = :user_id
                 ORDER BY meetings.meeting_date DESC";
 
         $stmt = $pdo->prepare($sql);
-
         $stmt->execute([
             "user_id" => $_SESSION["user_id"]
         ]);

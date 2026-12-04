@@ -1,9 +1,13 @@
 <?php
 
+// ACCESS CONTROL: Reusable checks that protect private API data and secretary-only actions.
+
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// LOGIN CHECK: Every protected API must call this before reading private records.
 function requireLogin(): void
 {
     if (!isset($_SESSION["user_id"])) {
@@ -18,6 +22,7 @@ function requireLogin(): void
     }
 }
 
+// SECRETARY CHECK: Blocks member accounts from every create, edit, and delete API.
 function requireSecretary(): void
 {
     requireLogin();

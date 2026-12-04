@@ -1,6 +1,9 @@
 
 <?php
 
+// LOGIN ENDPOINT: Verifies the password, creates a PHP session, and returns the signed-in user role.
+
+
 
 header("Access-Control-Allow-Origin: http://localhost:5173");
 header("Access-Control-Allow-Credentials: true");
